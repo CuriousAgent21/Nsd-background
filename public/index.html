@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Play backdrops</title>
+<meta property="og:title" content="Play backdrops">
+<meta property="og:description" content="Tap to watch the stage backdrops">
+<meta property="og:image" content="https://nsd-background.hyperdrive-sim.workers.dev/preview.jpg">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111;color:#eee;font:15px system-ui,sans-serif;display:flex;height:100vh}
 #side{width:320px;overflow:auto;padding:12px;border-right:1px solid #333}
@@ -16,6 +19,21 @@ body.stage #side,body.stage .ctl{display:none}body.stage #main{padding:0;height:
 body.stage #screen{height:100%;aspect-ratio:auto}
 #hint{display:none;position:fixed;bottom:12px;left:12px;color:#777}body.stage #hint{display:block}
 .row{display:flex;gap:8px}.row button{text-align:center}
+@media (max-width:800px){
+ body:not(.stage){flex-direction:column;height:auto}
+ body:not(.stage) #main{order:-1;flex:none;position:sticky;top:0;background:#111;padding:8px;z-index:1}
+ #side button{scroll-margin-top:340px}
+ body:not(.stage) #side{width:100%;border:0}
+ body:not(.stage) .row{flex-wrap:wrap}
+ body:not(.stage) .row button{width:auto;flex:1 0 40%}
+ body:not(.stage) #open{display:none}
+}
+@media (max-width:800px){
+ body:not(.stage){flex-direction:column;height:100dvh}
+ body:not(.stage) #main{order:-1;flex:none;padding:8px}
+ body:not(.stage) #side{width:100%;flex:1;min-height:0;border:0}
+ #open{display:none}.row{flex-wrap:wrap}.row button{flex:1}
+}
 </style></head><body>
 <div id="side"></div>
 <div id="main">
@@ -39,11 +57,11 @@ const src=f=>'clips/'+f+'.mp4';
 // play a clip on the hidden video, then swap, so there is no flash between clips
 function play(file,{loop=false,hold=false,then=null}={}){
   const my=++token, v=vids[1-front];
-  v.onended=null; v.muted=true; v.loop=loop; v.src=src(file);
+  v.onended=null; v.muted=true; v.autoplay=true; v.loop=loop; v.src=src(file);
   v.onloadeddata=()=>{
     if(my!==token)return;
     v.classList.add('show'); vids[front].classList.remove('show'); vids[front].pause(); front=1-front;
-    if(!hold)v.play().catch(()=>{});
+    if(hold){v.pause();v.currentTime=0;}else v.play().catch(()=>{});
     if(then)v.onended=()=>{ if(my===token)play(then,{loop:true}); };
   };
   v.load();
