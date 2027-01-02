@@ -14,6 +14,7 @@ button.on{background:#6b4bd8;border-color:#a58cff}button.next{border-color:#e0b9
 #screen{position:relative;width:100%;aspect-ratio:16/9;background:#000}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
 video.show{opacity:1}
+#veil{position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1.5s ease;pointer-events:none;z-index:1}
 body.stage{display:block;background:#000;overflow:hidden;cursor:none}
 body.stage #side,body.stage .ctl{display:none}body.stage #main{padding:0;height:100vh}
 body.stage #screen{height:100%;aspect-ratio:auto}
@@ -37,8 +38,8 @@ body.stage #screen{height:100%;aspect-ratio:auto}
 </style></head><body>
 <div id="side"></div>
 <div id="main">
- <div class="ctl row"><button id="open">Open stage screen</button><button id="prev">&#9664; Back</button><button id="go">Next &#9654; (Space)</button><button id="black">Black (B)</button><button id="horn">Car horn (H)</button></div>
- <div id="screen"><video playsinline></video><video playsinline></video></div>
+ <div class="ctl row"><button id="open">Open stage screen</button><button id="prev">&#9664; Back</button><button id="go">Next &#9654; (Space)</button><button id="black">Black (B)</button><button id="horn">Car horn (H)</button><button id="offline">Download offline</button></div>
+ <div id="screen"><video playsinline></video><video playsinline></video><div id="veil"></div></div>
  <div class="ctl" id="info"></div>
 </div>
 <div id="hint">Drag to projector, then press F</div>
@@ -49,18 +50,25 @@ const SCENES=[
  ['Scene 3: Prithvi',[['Grey jungle','scene3a_grey_jungle_loop',{}],['Tremor','scene3b_tremor',{then:'scene3a_grey_jungle_loop'}],['Earth arrives','scene3c_earth_arrives',{then:'scene3d_earth_loop'}],['Colour returns','scene3e_colour_returns',{then:'scene3f_colour_loop'}]]],
  ['Scene 4: Jal',[['Grey river','4a_waiting_loop',{}],['Lightning (optional)','4b_lightning',{then:'4a_waiting_loop'}],['Lock falls','4c_lock_falls',{then:'4d_lock_gone_loop'}],['Colour and drizzle','4e_colour_and_drizzle',{then:'4f_colour_drizzle_loop'}]]]
 ];
+// every scene starts with a fade in and ends with a fade to black
+for(const [scene,list] of SCENES){
+  list[0]=['Fade in: '+list[0][0],list[0][1],{...list[0][2],fadeIn:1}];
+  list.push(['Fade out',null,{fadeOut:1}]);
+}
 const CUES=SCENES.flatMap(([s,l])=>l.map(([name,file,o])=>({scene:s,name,file,...o})));
+const VERSION='play-2';   // change here and in sw.js when clips change
 const isStage=location.hash==='#stage', $=id=>document.getElementById(id);
 const vids=[...document.querySelectorAll('video')];
 let front=0, cur=-1, token=0, black=false, stageWin=null;
 const src=f=>'clips/'+f+'.mp4';
 // play a clip on the hidden video, then swap, so there is no flash between clips
-function play(file,{loop=false,hold=false,then=null}={}){
+function play(file,{loop=false,hold=false,then=null,ready=null}={}){
   const my=++token, v=vids[1-front];
   v.onended=null; v.muted=true; v.autoplay=true; v.loop=loop; v.src=src(file);
   v.onloadeddata=()=>{
     if(my!==token)return;
     v.classList.add('show'); vids[front].classList.remove('show'); vids[front].pause(); front=1-front;
+    if(ready)ready();
     if(hold){v.pause();v.currentTime=0;}else v.play().catch(()=>{});
     if(then)v.onended=()=>{ if(my===token)play(then,{loop:true}); };
   };
@@ -68,7 +76,13 @@ function play(file,{loop=false,hold=false,then=null}={}){
 }
 function show(i){
   cur=i; const c=CUES[i];
-  play(c.file,{hold:!!c.hold,then:c.then||null,loop:!c.then&&!c.hold});
+  if(c.fadeOut){veil(true);return;}
+  if(c.fadeIn)veil(true,true);   // go black at once, then reveal the new scene
+  play(c.file,{hold:!!c.hold,then:c.then||null,loop:!c.then&&!c.hold,ready:()=>veil(false)});
+}
+function veil(on,instant){
+  const v=$('veil'); v.style.transition=instant?'none':'';
+  v.style.opacity=on?1:0; void v.offsetWidth;
 }
 function apply(m){
   if(m.type==='cue'){setBlack(false);show(m.i);}
@@ -118,6 +132,30 @@ if(isStage){
     if(e.data.type==='key')key(e.data.k);
     if(e.data.type==='ready'&&cur>=0){send({type:'cue',i:cur});send({type:'black',on:black});}
   });
-  go(0);
+  mark();
+  offlineSetup();
+}
+// ---- offline copy ----
+async function offlineSetup(){
+  const btn=$('offline');
+  if(!('serviceWorker' in navigator)||!window.caches){btn.textContent='Offline not supported here';btn.disabled=true;return;}
+  await navigator.serviceWorker.register('sw.js');
+  const files=['./',...new Set(CUES.flatMap(c=>[c.file,c.then]).filter(Boolean).map(src)),'clips/car_arrival.mp3'];
+  const cache=await caches.open(VERSION);
+  const missing=async()=>{const m=[];for(const f of files)if(!await cache.match(f))m.push(f);return m;};
+  if(!(await missing()).length)btn.textContent='Ready offline \u2713';
+  btn.onclick=async()=>{
+    btn.blur(); btn.disabled=true; navigator.storage?.persist?.();
+    try{
+      let n=0;
+      for(const f of files){
+        btn.textContent='Downloading '+(++n)+'/'+files.length;
+        const r=await fetch(f,{cache:'no-cache',headers:{'x-fresh':'1'}}); if(!r.ok)throw 0;
+        await cache.put(f,r);
+      }
+      btn.textContent='Ready offline \u2713';
+    }catch(e){btn.textContent='Failed, tap to retry';}
+    btn.disabled=false;
+  };
 }
 </script></body></html>
