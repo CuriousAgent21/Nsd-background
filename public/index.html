@@ -56,7 +56,7 @@ for(const [scene,list] of SCENES){
   list.push(['Fade out',null,{fadeOut:1}]);
 }
 const CUES=SCENES.flatMap(([s,l])=>l.map(([name,file,o])=>({scene:s,name,file,...o})));
-const VERSION='play-2';   // change here and in sw.js when clips change
+const VERSION='play-3';   // change here and in sw.js when clips change
 const isStage=location.hash==='#stage', $=id=>document.getElementById(id);
 const vids=[...document.querySelectorAll('video')];
 let front=0, cur=-1, token=0, black=false, stageWin=null;
@@ -92,7 +92,7 @@ function setBlack(on){black=on;$('screen').style.visibility=on?'hidden':'visible
 function send(m){ if(stageWin&&!stageWin.closed)stageWin.postMessage(m,'*'); }
 function go(i){ if(i<0||i>=CUES.length)return; apply({type:'cue',i}); send({type:'cue',i}); mark(); }
 function toggleBlack(){ const m={type:'black',on:!black}; apply(m); send(m); mark(); }
-function horn(){ new Audio('clips/car_arrival.mp3').play(); }
+function horn(){ new Audio('clips/car_horn.mp3').play(); }
 function key(k){
   if(k===' '||k==='PageDown'||k==='ArrowRight')go(cur+1);
   else if(k==='Backspace'||k==='PageUp'||k==='ArrowLeft')go(cur-1);
@@ -140,7 +140,7 @@ async function offlineSetup(){
   const btn=$('offline');
   if(!('serviceWorker' in navigator)||!window.caches){btn.textContent='Offline not supported here';btn.disabled=true;return;}
   await navigator.serviceWorker.register('sw.js');
-  const files=['./',...new Set(CUES.flatMap(c=>[c.file,c.then]).filter(Boolean).map(src)),'clips/car_arrival.mp3'];
+  const files=['./',...new Set(CUES.flatMap(c=>[c.file,c.then]).filter(Boolean).map(src)),'clips/car_horn.mp3'];
   const cache=await caches.open(VERSION);
   const missing=async()=>{const m=[];for(const f of files)if(!await cache.match(f))m.push(f);return m;};
   if(!(await missing()).length)btn.textContent='Ready offline \u2713';
