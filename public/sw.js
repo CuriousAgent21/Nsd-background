@@ -1,5 +1,5 @@
 // Serves the downloaded copy when offline. Change VERSION (here and in index.html) when clips change.
-const VERSION='play-4';
+const VERSION='play-5';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k!==VERSION)await caches.delete(k);

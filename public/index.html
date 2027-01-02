@@ -48,7 +48,8 @@ const SCENES=[
  ['Scene 1: Home',[['House (hold)','intro_to_room',{hold:1}],['Zoom into the room','intro_to_room',{then:'interior_loop'}]]],
  ['Scene 2: Attic',[['Attic','attic_1_passive',{}],['Painting eyes move','attic_2_eyes',{then:'attic_1_passive'}],['Book opens','attic_3_book_opens',{then:'attic_4_book_open_loop'}]]],
  ['Scene 3: Prithvi',[['Grey jungle','scene3a_grey_jungle_loop',{}],['Tremor','scene3b_tremor',{then:'scene3a_grey_jungle_loop'}],['Earth arrives','scene3c_earth_arrives',{then:'scene3d_earth_loop'}],['Colour returns','scene3e_colour_returns',{then:'scene3f_colour_loop'}]]],
- ['Scene 4: Jal',[['Grey river','4a_waiting_loop',{}],['Lightning (optional)','4b_lightning',{then:'4a_waiting_loop'}],['Colour and drizzle','4e_colour_and_drizzle',{then:'4f_colour_drizzle_loop'}]]]
+ ['Scene 4: Jal',[['Grey river','4a_waiting_loop',{}],['Lightning (optional)','4b_lightning',{then:'4a_waiting_loop'}],['Colour and drizzle','4e_colour_and_drizzle',{then:'4f_colour_drizzle_loop'}]]],
+ ['Scene 5: Aakash',[['Quiet sky','5a_quiet_sky_loop',{}],['Rumbling sky','5b_rumbling_sky',{then:'5a_quiet_sky_loop',sound:'thunder.mp3'}],['Shooting star','5c_shooting_star',{then:'5c2_landed_loop'}],['Sky brightens','5d_sky_brightens',{then:'5e_bright_sky_loop'}],['Moon glows (lori)','5f_moon_glows',{then:'5g_moon_glow_loop'}],['Timtim lights up','5h_timtim_lights_up',{then:'5i_timtim_loop'}],['Other stars appear','5j_other_stars_appear',{then:'5k_stars_loop'}],['Jaamuni returns','5l_jaamuni_returns',{then:'5m_jaamuni_loop'}]]]
 ];
 // every scene starts with a fade in and ends with a fade to black
 for(const [scene,list] of SCENES){
@@ -56,7 +57,7 @@ for(const [scene,list] of SCENES){
   list.push(['Fade out',null,{fadeOut:1}]);
 }
 const CUES=SCENES.flatMap(([s,l])=>l.map(([name,file,o])=>({scene:s,name,file,...o})));
-const VERSION='play-4';   // change here and in sw.js when clips change
+const VERSION='play-5';   // change here and in sw.js when clips change
 const isStage=location.hash==='#stage', $=id=>document.getElementById(id);
 const vids=[...document.querySelectorAll('video')];
 let front=0, cur=-1, token=0, black=false, stageWin=null;
@@ -90,7 +91,9 @@ function apply(m){
 }
 function setBlack(on){black=on;$('screen').style.visibility=on?'hidden':'visible';}
 function send(m){ if(stageWin&&!stageWin.closed)stageWin.postMessage(m,'*'); }
-function go(i){ if(i<0||i>=CUES.length)return; apply({type:'cue',i}); send({type:'cue',i}); mark(); }
+let fx=null;   // sound effect of the current cue
+function sound(f){ if(fx)fx.pause(); fx=f?new Audio('clips/'+f):null; if(fx)fx.play().catch(()=>{}); }
+function go(i){ if(i<0||i>=CUES.length)return; apply({type:'cue',i}); send({type:'cue',i}); sound(CUES[i].sound); mark(); }
 function toggleBlack(){ const m={type:'black',on:!black}; apply(m); send(m); mark(); }
 function horn(){ new Audio('clips/car_horn.mp3').play(); }
 function key(k){
@@ -140,7 +143,7 @@ async function offlineSetup(){
   const btn=$('offline');
   if(!('serviceWorker' in navigator)||!window.caches){btn.textContent='Offline not supported here';btn.disabled=true;return;}
   await navigator.serviceWorker.register('sw.js');
-  const files=['./',...new Set(CUES.flatMap(c=>[c.file,c.then]).filter(Boolean).map(src)),'clips/car_horn.mp3'];
+  const files=['./',...new Set(CUES.flatMap(c=>[c.file,c.then]).filter(Boolean).map(src)),'clips/car_horn.mp3','clips/thunder.mp3'];
   const cache=await caches.open(VERSION);
   const missing=async()=>{const m=[];for(const f of files)if(!await cache.match(f))m.push(f);return m;};
   if(!(await missing()).length)btn.textContent='Ready offline \u2713';
