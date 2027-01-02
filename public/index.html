@@ -48,7 +48,7 @@ const SCENES=[
  ['Scene 1: Home',[['House (hold)','intro_to_room',{hold:1}],['Zoom into the room','intro_to_room',{then:'interior_loop'}]]],
  ['Scene 2: Attic',[['Attic','attic_1_passive',{}],['Painting eyes move','attic_2_eyes',{then:'attic_1_passive'}],['Book opens','attic_3_book_opens',{then:'attic_4_book_open_loop'}]]],
  ['Scene 3: Prithvi',[['Grey jungle','scene3a_grey_jungle_loop',{}],['Tremor','scene3b_tremor',{then:'scene3a_grey_jungle_loop'}],['Earth arrives','scene3c_earth_arrives',{then:'scene3d_earth_loop'}],['Colour returns','scene3e_colour_returns',{then:'scene3f_colour_loop'}]]],
- ['Scene 4: Jal',[['Grey river','4a_waiting_loop',{}],['Lightning (optional)','4b_lightning',{then:'4a_waiting_loop'}],['Lock falls','4c_lock_falls',{then:'4d_lock_gone_loop'}],['Colour and drizzle','4e_colour_and_drizzle',{then:'4f_colour_drizzle_loop'}]]]
+ ['Scene 4: Jal',[['Grey river','4a_waiting_loop',{}],['Lightning (optional)','4b_lightning',{then:'4a_waiting_loop'}],['Colour and drizzle','4e_colour_and_drizzle',{then:'4f_colour_drizzle_loop'}]]]
 ];
 // every scene starts with a fade in and ends with a fade to black
 for(const [scene,list] of SCENES){
@@ -56,7 +56,7 @@ for(const [scene,list] of SCENES){
   list.push(['Fade out',null,{fadeOut:1}]);
 }
 const CUES=SCENES.flatMap(([s,l])=>l.map(([name,file,o])=>({scene:s,name,file,...o})));
-const VERSION='play-3';   // change here and in sw.js when clips change
+const VERSION='play-4';   // change here and in sw.js when clips change
 const isStage=location.hash==='#stage', $=id=>document.getElementById(id);
 const vids=[...document.querySelectorAll('video')];
 let front=0, cur=-1, token=0, black=false, stageWin=null;
